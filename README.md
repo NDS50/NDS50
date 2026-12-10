@@ -1,5 +1,5 @@
 <a id="top"></a>
-<img src="assets/banner.svg" width="100%" alt="Pixel-art desk at night with my name, a laptop, and a potted plant that grows with my GitHub activity">
+<img src="assets/banner.svg?v=2" width="100%" alt="Pixel-art desk at night with my name, a laptop, and a potted plant that grows with my GitHub activity">
 
 <h6 align="center">
   <a href="#projects">Projects</a> &nbsp;·&nbsp;
