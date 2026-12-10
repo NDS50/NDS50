@@ -8,7 +8,7 @@
   <a href="#play">Play</a>
 </h6>
 
-I'm Naushad, a software developer working on machine learning, computer vision and full-stack apps. Most of what I build deals with data that doesn't arrive clean: a phone video of someone squatting, a blurry photo of an ID card, two strands of DNA that almost match. The plant on the desk up there is real, in a sense: it grows when I commit and wilts when I don't.
+I'm Naushad, a software developer focused on machine learning and computer vision, with a full-stack background in Python, FastAPI and React. I build end-to-end pipelines that take noisy real-world input, such as video, scanned documents and biological sequences, and turn it into decisions you can rely on. Recent work covers pose-based exercise analysis with LSTMs, offline OCR verification, dynamic-programming sequence alignment and quantum circuits run on IBM hardware.
 
 ## Projects
 
@@ -21,16 +21,16 @@ I'm Naushad, a software developer working on machine learning, computer vision a
 </p>
 
 <details>
-<summary><b>What each one does, in two lines</b></summary>
+<summary><b>Technical details</b></summary>
 <br>
 
 | | |
 |:--|:--|
-| **[FitPoseAI](https://github.com/NDS50/FitPoseAI)** | Watches a workout video and says whether your form is off. MediaPipe pose, 161 features per frame, an LSTM. 97% on training clips, 81% on unseen ones, and that gap is the current problem. |
-| **[MOSIP Decode](https://github.com/NDS50/mosip-ocr-system)** | Reads an ID card with OCR and checks it against what you typed. FastAPI, CPU only, never touches the network. |
-| **[DNA Sequence Aligner](https://github.com/NDS50/DNA_Sequence_Aligner-)** | Needleman-Wunsch in NumPy with the scoring matrix drawn as a heatmap. Streamlit UI, FASTA upload. |
-| **[Entanglement to VQE](https://github.com/NDS50/quantum-pharma-simulation)** | Bell states on IBM hardware, a CHSH test against real noise, then a first VQE run on hydrogen. Qiskit 1.x. |
-| **[PlantSense](https://github.com/NDS50/PlantSense)** | A React dashboard that skips watering when rain is coming and writes down why. Sensors are simulated for now. |
+| **[FitPoseAI](https://github.com/NDS50/FitPoseAI)** | Exercise form classification from video. MediaPipe pose estimation (33 keypoints) feeds a 161-dimensional per-frame feature vector of joint angles and segment features into an LSTM sequence classifier. 97.3% train and 81.3% validation accuracy, 0.90 validation AUC; current work targets the generalization gap. |
+| **[MOSIP Decode](https://github.com/NDS50/mosip-ocr-system)** | Privacy-first identity verification. Offline OCR with spatial, rule-based field extraction and per-field fuzzy matching with confidence scores. FastAPI backend, CPU-only, zero network calls. |
+| **[DNA Sequence Aligner](https://github.com/NDS50/DNA_Sequence_Aligner-)** | Needleman-Wunsch global alignment implemented as NumPy dynamic programming with traceback reconstruction and Seaborn heatmaps of the scoring matrix. Streamlit UI with FASTA upload. |
+| **[Entanglement to VQE](https://github.com/NDS50/quantum-pharma-simulation)** | Bell-state circuits on Qiskit 1.x (Primitives V2), executed on IBM Quantum hardware through qiskit-ibm-runtime. Noise characterization against ideal statevectors, CHSH verification, and a VQE bridge to the H₂ ground-state energy. |
+| **[PlantSense](https://github.com/NDS50/PlantSense)** | React 19 and Recharts dashboard that makes irrigation decisions from soil moisture, VPD and rain forecasts, with per-species thresholds and an explainable decision log. Sensor feed is simulated for now. |
 
 </details>
 
