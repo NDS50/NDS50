@@ -1,0 +1,31 @@
+name: nightly redraw
+on:
+  schedule: [{ cron: "23 20 * * *" }]   # 01:53 IST
+  workflow_dispatch:
+  issues:
+    types: [labeled, unlabeled, closed, reopened, edited]
+permissions:
+  contents: write
+  issues: read
+concurrency: { group: redraw, cancel-in-progress: false }
+jobs:
+  draw:
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'roadmap')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch calendar and roadmap issues
+        env: { GH_TOKEN: "${{ github.token }}", OWNER: "${{ github.repository_owner }}" }
+        run: |
+          gh api graphql -f login="$OWNER" -f query='query($login:String!){ user(login:$login){ contributionsCollection{ contributionCalendar{ totalContributions weeks{ contributionDays{ date contributionCount } } } } } }' > /tmp/cal.json
+          gh api "repos/${{ github.repository }}/issues?labels=roadmap&state=all&per_page=100" > /tmp/issues.json
+      - run: |
+          python scripts/banner.py /tmp/cal.json assets
+          python scripts/helix.py /tmp/cal.json assets
+          python scripts/roadmap.py /tmp/issues.json assets
+      - name: Commit if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet || (git commit -m "redraw [skip ci]" && git push)

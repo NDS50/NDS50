@@ -1,0 +1,32 @@
+name: DNA chain move
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency: { group: align-game, cancel-in-progress: false }
+jobs:
+  move:
+    if: startsWith(github.event.issue.title, 'align:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play the move
+        env:
+          TITLE: ${{ github.event.issue.title }}   # untrusted: only ever an env var
+          LOGIN: ${{ github.event.issue.user.login }}
+        run: python scripts/game.py || echo "BAD_MOVE=1" >> "$GITHUB_ENV"
+      - name: Commit the board
+        if: env.BAD_MOVE != '1'
+        env: { LOGIN: "${{ github.event.issue.user.login }}" }
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/state.json assets/game.svg
+          git commit -m "DNA chain: move by $LOGIN [skip ci]" && git push
+      - name: Reply and close
+        env: { GH_TOKEN: "${{ github.token }}", N: "${{ github.event.issue.number }}" }
+        run: |
+          gh api "repos/${{ github.repository }}/issues/$N/comments" -F body=@/tmp/comment.md
+          gh api -X PATCH "repos/${{ github.repository }}/issues/$N" -f state=closed
