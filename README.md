@@ -8,7 +8,7 @@
   <a href="#play">Play</a>
 </h6>
 
-I'm Naushad, a CS student. I build small tools for data that doesn't arrive clean: a phone video of someone squatting, a blurry photo of an ID card, two strands of DNA that almost match. The plant on the desk up there is real, in a sense: it grows when I commit and wilts when I don't.
+I'm Naushad, a software developer working on machine learning, computer vision and full-stack apps. Most of what I build deals with data that doesn't arrive clean: a phone video of someone squatting, a blurry photo of an ID card, two strands of DNA that almost match. The plant on the desk up there is real, in a sense: it grows when I commit and wilts when I don't.
 
 ## Projects
 

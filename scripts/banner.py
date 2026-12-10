@@ -77,13 +77,18 @@ def banner(last30, last7, today):
     px0, py0 = 990, 330 - 5 * U
     b.append(sprite(pot, px0, py0, U, {"s": P["soil"], "p": P["pot"]}))
     b.append(f'<g class="sway" style="transform-origin:{px0+4*U}px {py0}px">{plant(st, wilted, px0 + 4 * U, py0, U)}</g>')
-    # stack of books, spines in project colours
-    books = [(110, 300, 150, P["blue"]), (120, 280, 130, P["pink"]), (105, 260, 140, P["leaf2"]), (125, 240, 110, P["amber"])]
-    for bx, by, bw, bc in books:
-        b.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="20" fill="{bc}"/><rect x="{bx}" y="{by+15}" width="{bw}" height="5" fill="#00000033"/><rect x="{bx+10}" y="{by+5}" width="{bw//3}" height="5" fill="{P["ink"]}" opacity=".6"/>')
+    # second monitor with a terminal
+    mx, my = 80, 200
+    b.append(f'<rect x="{mx}" y="{my}" width="250" height="120" fill="#3A3F55"/><rect x="{mx+10}" y="{my+10}" width="230" height="100" fill="{P["night"]}"/>')
+    b.append(f'<rect x="{mx+110}" y="{my+120}" width="30" height="10" fill="#3A3F55"/><rect x="{mx+80}" y="{my+125}" width="90" height="5" fill="#4A5068"/>')
+    b.append(text("$ WHOAMI", mx + 22, my + 24, 2, P["glow"]))
+    b.append(text("NDS50", mx + 22, my + 46, 2, P["dim"]))
+    b.append(text("$ GIT PUSH", mx + 22, my + 68, 2, P["glow"]))
+    b.append(text("MAIN UPDATED", mx + 22, my + 90, 2, P["dim"]))
+    b.append(f'<rect x="{mx+22+text_w("MAIN UPDATED", 2)+8}" y="{my+90}" width="10" height="14" fill="{P["ink"]}" class="cur"/>')
     # name and tagline
     b.append(text("NAUSHAD SIDDIQUI", 60, 70, 7, P["ink"]))
-    b.append(text("CS STUDENT. SMALL TOOLS, MESSY DATA.", 62, 145, 3, P["dim"]))
+    b.append(text("SOFTWARE DEVELOPER. ML, VISION, FULL STACK.", 62, 145, 3, P["dim"]))
     # desk-front caption, honest live data
     state = "WILTING - NO COMMITS THIS WEEK" if wilted else f"LAST 30 DAYS: {last30} CONTRIBUTIONS"
     cap = f"THIS PLANT GROWS WITH MY COMMITS. {state}"
@@ -93,7 +98,7 @@ def banner(last30, last7, today):
              ".cur{animation:cur 1s steps(1) infinite}@keyframes cur{50%{opacity:0}}"
              ".sway{animation:sw 4s ease-in-out infinite}@keyframes sw{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}"
              ".steam{animation:st 2.4s steps(3) infinite}@keyframes st{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-15px);opacity:0}}")
-    return svg(W, H, "".join(b), f"Pixel-art desk at night. Naushad Siddiqui, CS student. A potted plant that grows with GitHub activity: {last30} contributions in the last 30 days.", style)
+    return svg(W, H, "".join(b), f"Pixel-art desk at night. Naushad Siddiqui, software developer. A potted plant that grows with GitHub activity: {last30} contributions in the last 30 days.", style)
 
 if __name__ == "__main__":
     cal = sys.argv[1] if len(sys.argv) > 2 else None
