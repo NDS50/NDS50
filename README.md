@@ -54,4 +54,4 @@ I'm Naushad, a CS student. I build small tools for data that doesn't arrive clea
 
 <br><br>
 
-<a href="https://github.com/NDS50/NDS50/issues/new?title=align%3A%20GATTACA&body=Swap%20GATTACA%20for%20any%204%20to%2024%20letters%20of%20A%2C%20C%2C%20G%2C%20T%20and%20submit."><img src="assets/footer.svg" width="100%" alt="Thanks for reading. Press start to say hi."></a>
+<a href="https://www.linkedin.com/in/naushad-siddiqui-nds50"><img src="assets/footer.svg" width="100%" alt="Thanks for reading. Press start to say hi on LinkedIn."></a>
