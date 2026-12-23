@@ -1,107 +1,82 @@
-"""Pixel banner: a night desk scene. The potted plant grows with the last 30 days of contributions
-and wilts after a week without any. Usage: python banner.py calendar.json out_dir"""
-import json, sys, os, datetime as dt
+"""Pixel banner: a desk where six of the objects are the six projects. Night for dark mode, day for light.
+The potted plant grows with the last 30 days of contributions. Usage: python banner.py calendar.json out_dir"""
+import json, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from px import PAL as P, text, text_w, sprite, svg
+from px import PAL as P, SCREEN_INK, bold, rect, save, sprite, svg, text, variants
+from things import SQUAT, SQUAT_CSS, STAND, carton, helix_v, id_card, knee_angle, pair, plant, pot, squatter
 
-def activity(path):
-    if not path or not os.path.exists(path):
-        return 0, 0
+def last_30_days(path):
     cal = json.load(open(path))["data"]["user"]["contributionsCollection"]["contributionCalendar"]
     days = sorted((d["date"], d["contributionCount"]) for w in cal["weeks"] for d in w["contributionDays"])
-    last30 = sum(c for _, c in days[-30:]); last7 = sum(c for _, c in days[-7:])
-    return last30, last7
+    return sum(c for _, c in days[-30:])
 
-def stage_of(last30):
-    return 0 if last30 == 0 else 1 if last30 <= 5 else 2 if last30 <= 15 else 3 if last30 <= 30 else 4 if last30 <= 60 else 5
+def stage_of(n):
+    return sum(n > limit for limit in (0, 5, 15, 30, 60))
 
-def plant(stage, wilted, base_x, base_y, u):
-    """Stem rises from (base_x, base_y). u = pixel size."""
-    leaf, leaf2 = (("#9A8A55", "#6F6238") if wilted else (P["leaf"], P["leaf2"]))
-    g = []
-    h = [1, 4, 7, 10, 13, 16][stage]
-    for k in range(h):
-        dx = (1 if (wilted and k > h * 0.6) else 0) * (k - int(h * 0.6))
-        g.append(f'<rect x="{base_x + dx*u}" y="{base_y - (k+1)*u}" width="{u}" height="{u}" fill="{leaf2}"/>')
-    L = ["11.", "111", ".11"] if not wilted else ["1..", "11.", ".11"]
-    R = [".11", "111", "11."] if not wilted else ["..1", ".11", "11."]
-    for k in range(2, h - 1, 3):
-        side = (k // 3) % 2
-        y = base_y - (k + 2) * u
-        if side == 0:
-            g.append(sprite([r.replace("1", "a") for r in L], base_x - 3*u, y + (u if wilted else 0), u, {"a": leaf}))
-        else:
-            g.append(sprite([r.replace("1", "a") for r in R], base_x + u, y + (u if wilted else 0), u, {"a": leaf}))
-    if stage == 5 and not wilted:
-        fl = [".p.", "pyp", ".p."]
-        g.append(sprite(fl, base_x - u, base_y - (h + 3) * u, u, {"p": P["pink"], "y": P["amber"]}))
-    return "".join(g)
+def window(x, y, w, h):
+    u, day = 4, P["sky"] != P["night"]
+    b = [rect(x - 8, y - 8, w + 16, h + 16, P["wood"]), rect(x, y, w, h, P["sky"])]
+    if day:
+        b.append(sprite(["..sss..", ".sssss.", "sssssss", "sssssss", "sssssss", ".sssss.", "..sss.."], x + w - 48, y + 14, u, {"s": P["sun"]}))
+        cloud = ["...ccc.....", ".cccccccc..", "ccccccccccc"]
+        b.append(sprite(cloud, x + 16, y + 20, u, {"c": P["white"]}))
+        for k in range(w // 6):   # hills
+            hh = 6 * round((30 + 14 * math.sin(k / 4 + 0.6)) / 6)
+            b.append(rect(x + k * 6, y + h - hh, 6, hh, P["leaf"]))
+    else:
+        for k, (sx, sy) in enumerate(((14, 18), (52, 40), (30, 78), (58, 14), (112, 62), (140, 96), (62, 104), (156, 20))):
+            if sx < w - 6 and sy < h - 6:
+                b.append(rect(x + sx, y + sy, 3, 3, P["ink"], f' class="tw" style="animation-delay:{k * 0.6:.1f}s"'))
+        b.append(sprite(["..mmm.", ".mmm..", "mmm...", "mmm...", ".mmm..", "..mmm."], x + w - 44, y + 16, u, {"m": P["sun"]}))
+    b += [rect(x + w // 2 - 3, y, 6, h, P["wood"]), rect(x, y + h // 2 - 3, w, 6, P["wood"])]
+    return "".join(b)
 
-def banner(last30, last7, today):
-    W, H, u = 1200, 400, 5
-    st = stage_of(last30); wilted = st > 1 and last7 == 0
-    b = [f'<rect width="{W}" height="{H}" fill="{P["night2"]}"/>']
-    # wall texture: sparse darker pixels
-    for i in range(0, 240, 7):
-        for j in range(0, 64, 5):
+def monitor(x, y, w, h):
+    """FitPoseAI at work. x, y is the bottom left of the foot."""
+    top = y - h - 14
+    b = [rect(x, top, w, h, P["case"]), rect(x + 6, top + 6, w - 12, h - 12, "#1B1F2E"),
+         rect(x + w // 2 - 9, y - 14, 18, 10, P["case"]), rect(x + w // 2 - 30, y - 4, 60, 4, P["case2"])]
+    b.append(squatter(x + 28, y - 30, 2, SCREEN_INK, "#F2C14E"))
+    for cls, knee in (("up", STAND), ("down", SQUAT)):
+        b.append(f'<g class="{cls}">{text("KNEE", x + 80, top + 24, 2, "#A7A3BA")}{text(str(knee_angle(knee)), x + 80, top + 46, 2, SCREEN_INK)}</g>')
+    return "".join(b)
+
+def mug(x, y, u=4):
+    steam = "".join(rect(x + dx * u, y - dy * u, u, u, P["line"]) for dx, dy in ((2, 10), (3, 12), (2, 14)))
+    return sprite(["mmmmmm..", "mmmmmmm.", "mmmmm.m.", "mmmmmmm.", "mmmmmm..", ".mmmm..."], x, y - 6 * u, u, {"m": P["pink"]}) + f'<g class="steam">{steam}</g>'
+
+def banner(n, phone):
+    W, H, desk = (340, 354, 298) if phone else (846, 330, 262)
+    b = [rect(0, 0, W, H, P["night2"])]
+    for i in range(3, W // 4 - 2, 9):   # a few darker pixels so the wall is not flat
+        for j in range(3, desk // 4 - 2, 6):
             if (i * 7 + j * 13) % 11 == 0:
-                b.append(f'<rect x="{i*u}" y="{j*u}" width="{u}" height="{u}" fill="{P["night"]}"/>')
-    # window
-    wx, wy, ww, wh = 905, 30, 240, 190
-    b.append(f'<rect x="{wx-10}" y="{wy-10}" width="{ww+20}" height="{wh+20}" fill="{P["wood"]}"/>')
-    b.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" fill="{P["night"]}"/>')
-    stars = [(925, 55), (990, 80), (1060, 50), (1110, 120), (945, 150), (1030, 170), (1095, 185), (965, 105)]
-    for k, (sx, sy) in enumerate(stars):
-        b.append(f'<rect x="{sx}" y="{sy}" width="{u}" height="{u}" fill="{P["ink"]}" class="tw" style="animation-delay:{k*0.37:.2f}s"/>')
-    moon = ["..mmm.", ".mmmm.", "mmm...", "mmm...", ".mmmm.", "..mmm."]
-    b.append(sprite(moon, 1060, 70, u, {"m": P["amber"]}))
-    b.append(f'<rect x="{wx + ww//2 - 5}" y="{wy}" width="10" height="{wh}" fill="{P["wood"]}"/><rect x="{wx}" y="{wy + wh//2 - 5}" width="{ww}" height="10" fill="{P["wood"]}"/>')
-    # desk
-    b.append(f'<rect x="0" y="330" width="{W}" height="15" fill="{P["wood"]}"/><rect x="0" y="345" width="{W}" height="55" fill="{P["wood2"]}"/>')
-    # laptop
-    lx, ly = 470, 238
-    b.append(f'<rect x="{lx}" y="{ly}" width="220" height="92" fill="#3A3F55"/><rect x="{lx+10}" y="{ly+10}" width="200" height="72" fill="{P["screen"]}"/>')
-    code = [(0, 70), (10, 110), (10, 60), (20, 90), (0, 40), (10, 120)]
-    for k, (ind, ln) in enumerate(code):
-        col = P["glow"] if k % 3 else P["amber"]
-        b.append(f'<rect x="{lx+20+ind}" y="{ly+18+k*10}" width="{ln}" height="5" fill="{col}" opacity=".85"/>')
-    b.append(f'<rect x="{lx+20+130}" y="{ly+68}" width="10" height="5" fill="{P["ink"]}" class="cur"/>')
-    b.append(f'<rect x="{lx-20}" y="{ly+92}" width="260" height="10" fill="#4A5068"/>')
-    # mug with steam
-    mug = [".wwww.", ".wwwwww", ".wwww.w", ".wwwwww", ".wwww.", "..ww.."]
-    b.append(sprite(mug, 760, 300, u, {"w": P["ink"]}))
-    b.append(f'<g class="steam"><rect x="775" y="280" width="5" height="5" fill="{P["dim"]}"/><rect x="785" y="270" width="5" height="5" fill="{P["dim"]}"/><rect x="780" y="260" width="5" height="5" fill="{P["dim"]}"/></g>')
-    # plant pot
-    pot = ["sssssssss", "ppppppppp", ".ppppppp.", ".ppppppp.", "..ppppp.."]
-    U = 8
-    px0, py0 = 990, 330 - 5 * U
-    b.append(sprite(pot, px0, py0, U, {"s": P["soil"], "p": P["pot"]}))
-    b.append(f'<g class="sway" style="transform-origin:{px0+4*U}px {py0}px">{plant(st, wilted, px0 + 4 * U, py0, U)}</g>')
-    # second monitor with a terminal
-    mx, my = 80, 200
-    b.append(f'<rect x="{mx}" y="{my}" width="250" height="120" fill="#3A3F55"/><rect x="{mx+10}" y="{my+10}" width="230" height="100" fill="{P["night"]}"/>')
-    b.append(f'<rect x="{mx+110}" y="{my+120}" width="30" height="10" fill="#3A3F55"/><rect x="{mx+80}" y="{my+125}" width="90" height="5" fill="#4A5068"/>')
-    b.append(text("$ WHOAMI", mx + 22, my + 24, 2, P["glow"]))
-    b.append(text("NDS50", mx + 22, my + 46, 2, P["dim"]))
-    b.append(text("$ GIT PUSH", mx + 22, my + 68, 2, P["glow"]))
-    b.append(text("MAIN UPDATED", mx + 22, my + 90, 2, P["dim"]))
-    b.append(f'<rect x="{mx+22+text_w("MAIN UPDATED", 2)+8}" y="{my+90}" width="10" height="14" fill="{P["ink"]}" class="cur"/>')
-    # name and tagline
-    b.append(text("NAUSHAD SIDDIQUI", 60, 70, 7, P["ink"]))
-    b.append(text("SOFTWARE DEVELOPER. ML, VISION, FULL STACK.", 62, 145, 3, P["dim"]))
-    # desk-front caption, honest live data
-    state = "WILTING - NO COMMITS THIS WEEK" if wilted else f"LAST 30 DAYS: {last30} CONTRIBUTIONS"
-    cap = f"THIS PLANT GROWS WITH MY COMMITS. {state}"
-    b.append(text(cap, 60, 365, 2, P["dim"]))
-    b.append(text(today.strftime("%d %b %Y"), W - 60 - text_w(today.strftime("%d %b %Y"), 2), 365, 2, P["dim"]))
-    style = (".tw{animation:tw 3s steps(1) infinite}@keyframes tw{50%{opacity:.2}}"
-             ".cur{animation:cur 1s steps(1) infinite}@keyframes cur{50%{opacity:0}}"
-             ".sway{animation:sw 4s ease-in-out infinite}@keyframes sw{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}"
-             ".steam{animation:st 2.4s steps(3) infinite}@keyframes st{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-15px);opacity:0}}")
-    return svg(W, H, "".join(b), f"Pixel-art desk at night. Naushad Siddiqui, software developer. A potted plant that grows with GitHub activity: {last30} contributions in the last 30 days.", style)
+                b.append(rect(i * 4, j * 4, 4, 4, P["wall"]))
+    if phone:
+        b += [bold("NAUSHAD", 20, 22, 5, P["ink"]), bold("SIDDIQUI", 20, 76, 5, P["ink"]),
+              text("MACHINE LEARNING", 20, 134, 2, P["dim"]), text("AND COMPUTER VISION", 20, 154, 2, P["dim"])]
+    else:
+        b += [window(660, 34, 150, 124), bold("NAUSHAD SIDDIQUI", 36, 34, 5, P["ink"]),
+              text("MACHINE LEARNING, COMPUTER VISION, FULL STACK", 36, 94, 2, P["dim"])]
+    b += [rect(0, desk, W, 8, P["wood"]), rect(0, desk + 8, W, H - desk - 8, P["wood2"])]
+    if phone:
+        b += [monitor(18, desk, 144, 98), helix_v(196, desk, 3, rows=27)]
+        px, u = 246, 6
+    else:
+        b += [monitor(36, desk, 152, 104), id_card(212, desk - 68, 4), helix_v(360, desk, 4, rows=27), pair(416, desk - 60, 4), carton(572, desk, 4), carton(578, desk - 32, 3), mug(638, desk)]
+        px, u = 704, 7
+    b += [pot(px, desk, u), f'<g class="sway" style="transform-origin:{px + 4.5 * u}px {desk - 5 * u}px">{plant(stage_of(n), px + 4 * u, desk - 5 * u, u)}</g>']
+    if phone:
+        b.append(text("THE PLANT RUNS ON COMMITS", 20, desk + 26, 2, P["desk_ink"]))
+    else:
+        b += [text("SIX THINGS ON THIS DESK ARE PROJECTS. THE MUG IS COFFEE.", 36, desk + 20, 2, P["desk_ink"]),
+              text(f"THE PLANT GROWS WITH MY COMMITS. LAST 30 DAYS: {n}", 36, desk + 42, 2, P["desk_ink"])]
+    css = (SQUAT_CSS + ".tw{animation:tw 5s steps(1) infinite}@keyframes tw{0%{opacity:1}60%{opacity:.3}75%{opacity:1}}"
+           ".sway{animation:sw 5s ease-in-out infinite}@keyframes sw{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}"
+           ".steam{animation:st 3s steps(4) infinite}@keyframes st{0%{transform:translateY(3px);opacity:.9}100%{transform:translateY(-6px);opacity:.1}}")
+    return svg(W, H, "".join(b), f"Naushad Siddiqui. A pixel-art desk with one object per project and a plant that grows with GitHub activity: {n} contributions in the last 30 days.", css)
 
 if __name__ == "__main__":
-    cal = sys.argv[1] if len(sys.argv) > 2 else None
-    out = sys.argv[-1]
-    l30, l7 = activity(cal)
-    open(os.path.join(out, "banner.svg"), "w").write(banner(l30, l7, dt.date.today()))
+    n = last_30_days(sys.argv[1])
+    for suffix, phone in variants():
+        save(sys.argv[2], "banner" + suffix, banner(n, phone))

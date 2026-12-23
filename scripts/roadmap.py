@@ -1,46 +1,56 @@
 """Roadmap board drawn from issues in the profile repo (idea from implot3d).
-Issues labelled roadmap + one of status:idea / status:building / status:shipped become cards;
-the number on each card is its thumbs-up count, so visitors vote by reacting.
+Issues labelled roadmap + one of status:idea / status:building / status:shipped become cards.
+Visitors vote by reacting; a card shows its thumbs-up count once it has one.
 Usage: python roadmap.py issues.json out_dir   (issues.json = gh api repos/OWNER/OWNER/issues?labels=roadmap&state=all)"""
-import json, sys, os
+import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from px import PAL as P, text, text_w, svg
+from px import PAL as P, rect, save, svg, text, text_w, variants, wrap
 
-COLS = [("status:idea", "IDEAS", P["blue"]), ("status:building", "BUILDING", P["amber"]), ("status:shipped", "SHIPPED", P["leaf"])]
+COLS = [("status:building", "BUILDING", "amber"), ("status:idea", "IDEAS", "blue"), ("status:shipped", "SHIPPED", "done")]
+MOST = 4   # cards per column
 
-def wrap(s, n):
-    words, lines, cur = s.upper().split(), [], ""
-    for w in words:
-        if len(cur) + len(w) + 1 > n and cur: lines.append(cur); cur = w
-        else: cur = (cur + " " + w).strip()
-    return lines + [cur]
-
-def draw(issues):
-    W, colw, gap = 1200, 370, 30
+def sort_cards(issues):
     cards = {k: [] for k, _, _ in COLS}
     for it in issues:
         labels = {l["name"] for l in it.get("labels", [])}
-        for k, _, _ in COLS:
+        for k in cards:
             if k in labels:
                 cards[k].append((it["title"], it.get("reactions", {}).get("+1", 0)))
-    for k in cards: cards[k].sort(key=lambda t: -t[1])
-    rows = max(1, max(len(v) for v in cards.values()))
-    H = 90 + rows * 96 + 20
-    g = [f'<rect width="{W}" height="{H}" fill="{P["night2"]}"/>']
-    for ci, (k, name, col) in enumerate(COLS):
-        x = 15 + ci * (colw + gap)
-        g.append(f'<rect x="{x}" y="30" width="{colw}" height="5" fill="{col}"/>')
-        g.append(text(name, x, 50, 3, col))
-        g.append(text(str(len(cards[k])), x + colw - text_w(str(len(cards[k])), 3), 50, 3, P["dim"]))
-        for r, (title, votes) in enumerate(cards[k][:4]):
-            y = 90 + r * 96
-            g.append(f'<rect x="{x}" y="{y}" width="{colw}" height="86" fill="{P["night"]}"/><rect x="{x}" y="{y}" width="5" height="86" fill="{col}"/>')
-            for li, line in enumerate(wrap(title, 26)[:3]):
-                g.append(text(line, x + 20, y + 14 + li * 20, 2, P["ink"]))
+    return {k: sorted(v, key=lambda t: -t[1])[:MOST] for k, v in cards.items()}
+
+def column(x, y, w, name, colour, cards):
+    """Returns the drawing and the y where it ends."""
+    g = [rect(x, y, w, 4, colour), text(name, x, y + 14, 2, colour)]
+    y += 38
+    for title, votes in cards:
+        per = (w - 28) // 12
+        lines = wrap(title, per)
+        if len(lines) > 4:
+            lines = lines[:3] + [lines[3][:per - 3].rstrip() + "..."]
+        lines = [line[:per] for line in lines]
+        h = 20 + len(lines) * 20 + (18 if votes else 0)
+        g += [rect(x, y, w, h, P["night"]), rect(x, y, 4, h, colour)]
+        g += [text(line, x + 16, y + 13 + k * 20, 2, P["ink"]) for k, line in enumerate(lines)]
+        if votes:
             v = f"+{votes}"
-            g.append(text(v, x + colw - 16 - text_w(v, 2), y + 68, 2, col))
-    return svg(W, H, "".join(g), "Roadmap: " + "; ".join(f"{n}: " + ", ".join(t for t, _ in cards[k]) for k, n, _ in COLS))
+            g.append(text(v, x + w - 12 - text_w(v, 2), y + h - 22, 2, colour))
+        y += h + 8
+    return "".join(g), y
+
+def draw(issues, phone):
+    cards = sort_cards(issues)
+    W, pad, gap = (340, 16, 14) if phone else (846, 20, 22)
+    colw = W - 2 * pad if phone else (W - 2 * pad - 2 * gap) // 3
+    g, y, bottom = [], 20, 0
+    for k, (key, name, colour) in enumerate(COLS):
+        art, end = column(pad if phone else pad + k * (colw + gap), y, colw, name, P[colour], cards[key])
+        g.append(art); bottom = max(bottom, end)
+        if phone: y = end + gap
+    H = bottom + 12
+    label = "Roadmap. " + ". ".join(f"{name.capitalize()}: " + ("; ".join(t for t, _ in cards[key]) or "nothing yet") for key, name, _ in COLS)
+    return svg(W, H, rect(0, 0, W, H, P["night2"]) + "".join(g), label)
 
 if __name__ == "__main__":
     issues = json.load(open(sys.argv[1]))
-    open(os.path.join(sys.argv[2], "roadmap.svg"), "w").write(draw(issues))
+    for suffix, phone in variants():
+        save(sys.argv[2], "roadmap" + suffix, draw(issues, phone))

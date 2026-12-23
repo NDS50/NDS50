@@ -1,77 +1,81 @@
-"""Pixel tiles for each project, in the style of a demo-GIF gallery, but animated SVG."""
-import sys, os
+"""Project tiles: three to a row on a desktop, a full-width strip each on a phone. Usage: python tiles.py out_dir"""
+import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from px import PAL as P, text, text_w, sprite, svg
+from px import PAL as P, rect, save, sprite, svg, text, text_w, variants
+from things import SQUAT, SQUAT_CSS, STAND, carton, id_card, knee_angle, pair, plant, pot, squatter
 
-W, H, u = 400, 280, 5
-def frame(name, status, body, label, style=""):
-    b = [f'<rect width="{W}" height="{H}" fill="{P["night2"]}"/>', body,
-         f'<rect y="{H-50}" width="{W}" height="50" fill="{P["night"]}"/>',
-         text(name, 18, H - 36, 3, P["ink"]),
-         text(status, W - 18 - text_w(status, 2), H - 32, 2, P["dim"])]
-    return svg(W, H, "".join(b), label, style)
+W, H, STRIP = 272, 176, 38      # desktop tile and its name strip
+PW, PH, ART = 340, 84, 104      # phone strip and the art at its left
 
-def fitpose():
-    stand = ["..hh..", "..hh..", "bbbbbb", "..bb..", "..bb..", "..bb..", "..bb..", ".l..l.", ".l..l.", ".l..l.", ".l..l.", "ll..ll"]
-    squat = ["......", "......", "......", "..hh..", "..hh..", "bbbbbb", "..bb..", "..bb..", ".lllll", ".l...l", ".l...l", "ll..ll"]
-    c = {"h": P["ink"], "b": P["ink"], "l": P["ink"]}
-    body = (f'<g class="f1">{sprite(stand, 90, 60, 12, c)}</g><g class="f2">{sprite(squat, 90, 60, 12, {"h": P["ink"], "b": P["ink"], "l": P["glow"]})}</g>'
-            + f'<g class="f1">{text("KNEE 172", 230, 90, 3, P["dim"])}</g><g class="f2">{text("KNEE 88", 230, 90, 3, P["glow"])}</g>'
-            + text("LSTM:", 230, 140, 3, P["dim"]) + f'<g class="f2">{text("FORM OK", 230, 165, 3, P["glow"])}</g><g class="f1">{text("...", 230, 165, 3, P["dim"])}</g>')
-    st = ".f1{animation:a 2.4s steps(1) infinite}.f2{opacity:0;animation:b 2.4s steps(1) infinite}@keyframes a{50%{opacity:0}}@keyframes b{50%{opacity:1}}"
-    return frame("FITPOSEAI", "81% UNSEEN", body, "FitPoseAI: a pixel figure squats; the model checks knee angle and form", st)
+def fitpose(phone):
+    if phone:
+        return squatter(44, 78, 2, P["glow"], P["amber"]), SQUAT_CSS
+    b = squatter(66, 126, 3, P["glow"], P["amber"])
+    for cls, pose, word in (("up", STAND, "STAND"), ("down", SQUAT, "SQUAT")):
+        b += f'<g class="{cls}">{text(f"KNEE {knee_angle(pose)}", 146, 48, 2, P["ink"])}{text(word, 146, 72, 2, P["dim"])}</g>'
+    return b, SQUAT_CSS
 
-def mosip():
-    card = ["kkkkkkkkkkkkkkkkkkkkkkkkkk"] + ["k" + "w" * 24 + "k"] * 14 + ["kkkkkkkkkkkkkkkkkkkkkkkkkk"]
-    body = sprite(card, 60, 50, 8, {"k": P["dim"], "w": P["ink"]})
-    body += f'<rect x="84" y="74" width="48" height="64" fill="{P["dim"]}"/>'
-    for k, wdt in enumerate([96, 72, 110, 60]):
-        body += f'<rect x="150" y="{78+k*18}" width="{wdt}" height="8" fill="{P["dim"]}"/>'
-        body += f'<rect x="146" y="{74+k*18}" width="{wdt+8}" height="16" fill="none" stroke="{P["glow"]}" stroke-width="2" class="hit" style="animation-delay:{0.4+k*0.35:.2f}s"/>'
-    body += f'<rect x="56" y="50" width="216" height="6" fill="{P["pink"]}" class="scan"/>'
+def mosip(phone):
+    if phone:
+        return id_card(13, 16, 3), ""
     lock = [".aaa.", "a...a", "a...a", "aaaaa", "aa.aa", "aaaaa"]
-    body += sprite(lock, 320, 90, 8, {"a": P["amber"]}) + text("NO NET", 300, 150, 2, P["amber"])
-    st = (".scan{animation:sc 3s steps(16) infinite}@keyframes sc{to{transform:translateY(128px)}}"
-          ".hit{opacity:0;animation:h 3s steps(1) infinite}@keyframes h{60%{opacity:1}}")
-    return frame("MOSIP DECODE", "STABLE", body, "MOSIP Decode: an ID card is scanned and its fields are matched, offline", st)
+    b = id_card(24, 28, 5) + rect(20, 28, 138, 3, P["pink"], ' class="scan"')
+    b += sprite(lock, 196, 40, 6, {"a": P["amber"]}) + text("STAYS", 182, 88, 2, P["dim"]) + text("LOCAL", 182, 106, 2, P["dim"])
+    return b, ".scan{animation:sc 4s steps(17) infinite}@keyframes sc{0%{transform:translateY(0)}60%,100%{transform:translateY(82px)}}"
 
-def dna():
-    A, B = "G-ATTACA", "GCA-TGCA"
+def dna(phone):
+    pairs, px = (("GAT", "GCT"), 4) if phone else (("G-ATTACA", "GCA-TGCA"), 4)
+    step, x0, y0 = 7 * px, (14 if phone else 26), (9 if phone else 18)
     b = ""
-    for k, (p, q) in enumerate(zip(A, B)):
-        x = 60 + k * 36
-        b += text(p, x, 60, 5, P["ink"]) + text(q, x, 150, 5, P["ink"])
+    for k, (p, q) in enumerate(zip(*pairs)):
+        x, d = x0 + k * step, 0 if phone else 28
+        b += text(p, x, y0, px, P["ink"]) + text(q, x, y0 + 38 + d // 2, px, P["ink"])
         if p == q:
-            b += f'<rect x="{x+10}" y="{104}" width="5" height="36" fill="{P["pink"]}" class="m" style="animation-delay:{k*0.25:.2f}s"/>'
-    b += text("SCORE +2", 60, 205, 2, P["dim"])
-    st = ".m{opacity:0;animation:m 4s steps(1) infinite}@keyframes m{20%,90%{opacity:1}}"
-    return frame("DNA ALIGNER", "DONE", b, "DNA Sequence Aligner: GATTACA aligned with GCATGCA by Needleman-Wunsch", st)
+            b += rect(x + 2 * px, y0 + 7 * px + 2, px, 6 + d // 2, P["pink"])
+    return b + ("" if phone else text("5 OF 8 MATCH", 26, 112, 2, P["dim"])), ""
 
-def quantum():
-    q = [".bbbb.", "b....b", "b....b", "b....b", "b....b", ".bbbb."]
-    b = sprite(q, 70, 60, 10, {"b": P["blue"]}) + sprite(q, 270, 60, 10, {"b": P["blue"]})
-    b += f'<g class="e"><rect x="95" y="85" width="10" height="10" fill="{P["amber"]}"/><rect x="295" y="85" width="10" height="10" fill="{P["amber"]}"/></g>'
-    b += f'<g class="e2"><rect x="95" y="105" width="10" height="10" fill="{P["pink"]}"/><rect x="295" y="105" width="10" height="10" fill="{P["pink"]}"/></g>'
-    for x in range(140, 265, 15):
-        b += f'<rect x="{x}" y="88" width="8" height="4" fill="{P["dim"]}"/>'
-    b += text("|00>+|11>", 110, 160, 4, P["ink"]) + text("ALWAYS MATCH. MOSTLY.", 76, 205, 2, P["dim"])
-    st = ".e{animation:e 1.6s steps(1) infinite}.e2{opacity:0;animation:f 1.6s steps(1) infinite}@keyframes e{50%{opacity:0}}@keyframes f{50%{opacity:1}}"
-    return frame("QUANTUM", "DONE", b, "Entangled qubits: both always measure the same, 00 or 11", st)
+def quantum(phone):
+    if phone:
+        return pair(10, 27, 2, gap=16), ""
+    return pair(34, 18, 5, gap=14) + text("BOTH 0 OR BOTH 1", (W - text_w("BOTH 0 OR BOTH 1", 2)) // 2, 108, 2, P["dim"]), ""
 
-def plantsense():
+def plantsense(phone):
+    if phone:
+        return pot(30, 78, 5) + plant(2, 50, 53, 5), ""
     cloud = ["...ccc....", ".ccccccc..", "cccccccccc", ".cccccccc."]
-    b = sprite(cloud, 220, 40, 10, {"c": P["dim"]})
-    for k in range(5):
-        b += f'<rect x="{235+k*16}" y="90" width="4" height="12" fill="{P["blue"]}" class="r" style="animation-delay:{k*0.2:.1f}s"/>'
-    pot = ["sssssss", "ppppppp", ".ppppp.", ".ppppp.", "..ppp.."]
-    b += sprite(pot, 70, 160, 10, {"s": P["soil"], "p": P["pot"]})
-    leaves = ["..l..", ".lll.", "l.l.l", "..l..", "..l.."]
-    b += sprite(leaves, 80, 110, 10, {"l": P["leaf"]})
-    b += text("SKIP", 230, 150, 4, P["amber"]) + text("RAIN IN 2H", 230, 185, 2, P["dim"])
-    st = ".r{animation:r 1s linear infinite}@keyframes r{from{transform:translateY(0);opacity:1}to{transform:translateY(40px);opacity:0}}"
-    return frame("PLANTSENSE", "PROTOTYPE", b, "PlantSense: rain is forecast, so it skips watering", st)
+    b = pot(38, 128, 7) + plant(2, 66, 93, 7) + sprite(cloud, 164, 18, 7, {"c": P["line"]})
+    b += "".join(rect(176 + k * 13, 52 + (k % 2) * 5, 3, 9, P["blue"], f' class="rain" style="animation-delay:-{k * 0.3:.1f}s"') for k in range(5))
+    b += text("RAIN SOON", 146, 84, 2, P["ink"]) + text("SKIP", 146, 106, 2, P["amber"])
+    return b, ".rain{animation:r 1.5s linear infinite}@keyframes r{0%{transform:translateY(-3px);opacity:1}100%{transform:translateY(14px);opacity:0}}"
+
+def stock(phone):
+    """Three stacks on a shelf, the last one nearly gone."""
+    x, y, u, gap, stacks = (14, 70, 2, 28, (3, 2, 1)) if phone else (24, 112, 3, 40, (3, 2, 1))
+    b = "".join(carton(x + k * gap, y - n * 8 * u, u) for k, tall in enumerate(stacks) for n in range(tall))
+    b += rect(x - 4, y, 2 * gap + 10 * u + 8, 5, P["wood"])
+    return b + ("" if phone else text("1 LEFT", 162, 62, 2, P["ink"]) + text("REORDER", 162, 84, 2, P["amber"])), ""
+
+TILES = [  # file, name, what it does (phone strip), art, description
+    ("fitpose", "FITPOSEAI", "CHECKS YOUR SQUAT", fitpose, "FitPoseAI: a figure squats while its knee angle is measured"),
+    ("mosip", "MOSIP DECODE", "READS ID CARDS", mosip, "MOSIP Decode: an ID card is scanned and its fields are found, on the local machine"),
+    ("dna", "DNA ALIGNER", "LINES UP STRANDS", dna, "DNA Sequence Aligner: GATTACA lined up with GCATGCA"),
+    ("quantum", "QUANTUM", "TESTS QUBIT PAIRS", quantum, "Entanglement to VQE: two entangled qubits that point the same way"),
+    ("plant", "PLANTSENSE", "WATERS ON TIME", plantsense, "PlantSense: rain is coming, so it skips watering"),
+    ("stock", "INVENTORY", "FLAGS LOW STOCK", stock, "Inventory Manager: three stacks of boxes, and the shortest needs a reorder"),
+]
+
+def tile(name, does, art, label, phone):
+    body, css = art(phone)
+    if phone:
+        b = [rect(0, 0, PW, PH, P["night2"]), rect(0, 0, ART, PH, P["night"]), body,
+             text(name, ART + 16, 22, 2, P["ink"]), text(does, ART + 16, 48, 2, P["dim"])]
+        return svg(PW, PH, "".join(b), label, css)
+    go = "TRY >"
+    b = [rect(0, 0, W, H, P["night2"]), body, rect(0, H - STRIP, W, STRIP, P["night"]),
+         text(name, 14, H - 26, 2, P["ink"]), text(go, W - 14 - text_w(go, 2), H - 26, 2, P["amber"])]
+    return svg(W, H, "".join(b), label, css)
 
 if __name__ == "__main__":
-    out = sys.argv[1]
-    for n, f in (("fitpose", fitpose), ("mosip", mosip), ("dna", dna), ("quantum", quantum), ("plant", plantsense)):
-        open(os.path.join(out, f"tile-{n}.svg"), "w").write(f())
+    for suffix, phone in variants():
+        for file, name, does, art, label in TILES:
+            save(sys.argv[1], f"tile-{file}{suffix}", tile(name, does, art, label, phone))
